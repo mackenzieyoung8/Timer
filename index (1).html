@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Literacy Rotation Timer</title>
+  <style>
+    body {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      margin: 0;
+      font-family: 'NSWHandwriting', 'Comic Sans MS', 'Arial Rounded MT Bold', sans-serif;
+      background: linear-gradient(135deg, #a1c4fd, #c2e9fb, #fbc2eb, #a6c1ee);
+      background-size: 600% 600%;
+      animation: gradientBG 20s ease infinite;
+      text-align: center;
+      overflow: hidden;
+    }
+    @keyframes gradientBG {
+      0% {background-position: 0% 50%;}
+      50% {background-position: 100% 50%;}
+      100% {background-position: 0% 50%;}
+    }
+    #timer {
+      font-size: 12vw;
+      font-weight: bold;
+      margin-bottom: 2vh;
+      color: #333;
+    }
+    #phase {
+      font-size: 6vw;
+      margin-bottom: 5vh;
+      color: #444;
+    }
+    button {
+      padding: 1em 2em;
+      font-size: 4vw;
+      margin: 1vh;
+      border: none;
+      border-radius: 15px;
+      cursor: pointer;
+      background: #ff7eb9;
+      color: white;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+      transition: transform 0.2s;
+    }
+    button:hover {
+      transform: scale(1.05);
+      background: #ff4da6;
+    }
+  </style>
+</head>
+<body>
+  <div id="timer">05:00</div>
+  <div id="phase">Rotation 1 of 10</div>
+  <div>
+    <button onclick="startTimer()">Start</button>
+    <button onclick="resetTimer()">Reset</button>
+    <button onclick="toggleFullScreen()">Full Screen</button>
+  </div>
+
+  <audio id="endSound">
+    <source src="https://actions.google.com/sounds/v1/alarms/beep_short.ogg" type="audio/ogg">
+  </audio>
+  <audio id="music" loop>
+    <source src="https://files.freemusicarchive.org/storage-freemusicarchive-org/music/no_curator/Chris_Zabriskie/Preludes/Chris_Zabriskie_-_03_-_Prelude_No_3.mp3" type="audio/mpeg">
+  </audio>
+
+  <script>
+    let rotation = 1;
+    let totalRotations = 10;
+    let isPackUp = false;
+    let timer;
+    let timeLeft;
+
+    const endSound = document.getElementById("endSound");
+    const music = document.getElementById("music");
+
+    function startTimer() {
+      if (timer) return; // prevent double starts
+      timeLeft = 300; // 5 minutes in seconds
+      updateDisplay();
+      document.getElementById("phase").textContent = `Rotation ${rotation} of ${totalRotations}`;
+      music.play();
+      timer = setInterval(countdown, 1000);
+    }
+
+    function countdown() {
+      if (timeLeft > 0) {
+        timeLeft--;
+        updateDisplay();
+      } else {
+        clearInterval(timer);
+        timer = null;
+        endSound.play();
+        if (!isPackUp) {
+          // switch to pack up
+          isPackUp = true;
+          music.pause();
+          music.currentTime = 0;
+          timeLeft = 30;
+          document.getElementById("phase").textContent = `Pack Up (Rotation ${rotation} of ${totalRotations})`;
+          timer = setInterval(countdown, 1000);
+        } else {
+          // move to next rotation
+          isPackUp = false;
+          if (rotation < totalRotations) {
+            rotation++;
+            timeLeft = 300;
+            document.getElementById("phase").textContent = `Rotation ${rotation} of ${totalRotations}`;
+            music.play();
+            timer = setInterval(countdown, 1000);
+          } else {
+            document.getElementById("phase").textContent = "All rotations complete!";
+            document.getElementById("timer").textContent = "00:00";
+            music.pause();
+            music.currentTime = 0;
+          }
+        }
+      }
+    }
+
+    function updateDisplay() {
+      let minutes = Math.floor(timeLeft / 60);
+      let seconds = timeLeft % 60;
+      document.getElementById("timer").textContent =
+        `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+    }
+
+    function resetTimer() {
+      clearInterval(timer);
+      timer = null;
+      rotation = 1;
+      isPackUp = false;
+      timeLeft = 300;
+      document.getElementById("timer").textContent = "05:00";
+      document.getElementById("phase").textContent = `Rotation 1 of ${totalRotations}`;
+      music.pause();
+      music.currentTime = 0;
+    }
+
+    function toggleFullScreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen();
+      } else {
+        if (document.exitFullscreen) {
+          document.exitFullscreen();
+        }
+      }
+    }
+  </script>
+</body>
+</html>
